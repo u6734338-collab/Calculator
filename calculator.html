@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multilingual Scientific Calculator</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121937;
+      --accent: #6ad1ff;
+      --accent-2: #9be795;
+      --text: #e8eeff;
+      --muted: #9aa4bf;
+      --danger: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(80rem 60rem at 20% -10%, #1a245f 0%, transparent 60%), var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .app {
+      width: min(1100px, 100%);
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 1000px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    header.card {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+
+    .lang {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 10px; border-radius: 12px;
+      background: #0f1633; border: 1px solid rgba(255,255,255,0.08);
+    }
+    select { 
+      background: transparent; border: none; color: var(--text);
+      font-size: 0.95rem; outline: none; cursor: pointer;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px; padding: 14px;
+    }
+    .display {
+      grid-column: 1 / -1;
+      background: #0a0f27; border: 1px solid rgba(255,255,255,0.08);
+      padding: 16px; border-radius: 14px; text-align: right;
+      min-height: 84px; display: grid; align-content: center;
+    }
+    .expr { font-size: 0.95rem; color: var(--muted); word-wrap: anywhere; }
+    .res  { font-size: 1.8rem; margin-top: 4px; word-wrap: anywhere; }
+
+    button {
+      border: none; padding: 14px 10px; border-radius: 14px; font-size: 1.05rem;
+      background: #12193a; color: var(--text); cursor: pointer; transition: transform .06s ease, background .2s ease;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px); }
+    .op { background: #182357; }
+    .eq { background: linear-gradient(180deg, #2a9dff, #0f6ddc); border-color: rgba(255,255,255,0.15); }
+    .accent { background: #15304a; }
+    .danger { background: #3b1220; border-color: rgba(255,255,255,0.12); }
+
+    .history { padding: 14px; max-height: 560px; overflow: auto; }
+    .h-item { 
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.08); background: #0e1430;
+    }
+    .h-exp { color: var(--muted); font-size: 0.9rem; }
+    .h-res { font-weight: 700; font-size: 1.05rem; }
+
+    .footer { padding: 10px 14px; color: var(--muted); font-size: 0.85rem; text-align: center; }
+    [dir="rtl"] .display { text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LEFT: Calculator -->
+    <section class="card">
+      <header class="card">
+        <div>
+          <h1 id="title">Scientific Multilingual Calculator</h1>
+          <div class="sub" id="subtitle">Now with advanced functions.</div>
+        </div>
+        <div class="lang">
+          <span>🌐</span>
+          <select id="language"></select>
+        </div>
+      </header>
+
+      <div class="grid">
+        <div class="display">
+          <div class="expr" id="expr">0</div>
+          <div class="res" id="result">0</div>
+        </div>
+        <!-- Row of scientific functions -->
+        <button data-fn="sin">sin</button>
+        <button data-fn="cos">cos</button>
+        <button data-fn="tan">tan</button>
+        <button data-fn="log">log</button>
+        <button data-fn="ln">ln</button>
+        <button data-fn="pi">π</button>
+
+        <button data-fn="exp">exp</button>
+        <button data-fn="pow">^</button>
+        <button data-fn="sqrt">√</button>
+        <button data-fn="fact">n!</button>
+        <button class="danger" data-action="clear">AC</button>
+        <button class="accent" data-action="delete">⌫</button>
+
+        <!-- Digits & ops -->
+        <button data-value="7">7</button>
+        <button data-value="8">8</button>
+        <button data-value="9">9</button>
+        <button class="op" data-value="/">÷</button>
+        <button data-value="(">(</button>
+        <button data-value=")">)</button>
+
+        <button data-value="4">4</button>
+        <button data-value="5">5</button>
+        <button data-value="6">6</button>
+        <button class="op" data-value="*">×</button>
+        <button data-value=".">.</button>
+        <button class="op" data-value="%">%</button>
+
+        <button data-value="1">1</button>
+        <button data-value="2">2</button>
+        <button data-value="3">3</button>
+        <button class="op" data-value="-">−</button>
+        <button style="grid-column: span 2" data-value="0">0</button>
+        <button class="op" data-value="+">+</button>
+
+        <button style="grid-column: span 6" class="eq" data-action="equals">=</button>
+      </div>
+      <div class="footer" id="footerHint">Supports scientific functions & multiple languages.</div>
+    </section>
+
+    <!-- RIGHT: History -->
+    <aside class="card history" id="history"></aside>
+  </div>
+
+  <script>
+    const langs = { en: "English", es: "Español", fr: "Français", de: "Deutsch", ar: "العربية", hi: "हिन्दी", zh: "中文", ja: "日本語", ru: "Русский" };
+    const sel = document.getElementById('language');
+    for (const [code,name] of Object.entries(langs)) {
+      const opt=document.createElement('option'); opt.value=code; opt.textContent=name; sel.appendChild(opt);
+    }
+
+    const exprEl=document.getElementById('expr');
+    const resEl=document.getElementById('result');
+    const histEl=document.getElementById('history');
+    let expression="";
+
+    function updateDisplay(){
+      exprEl.textContent=expression||"0";
+      try{resEl.textContent=formatNum(safeEval(expression));}catch{resEl.textContent="…";}
+    }
+
+    function formatNum(n){return (Math.round(n*1e12)/1e12).toLocaleString();}
+    function safeEval(str){
+      let s=str.replace(/÷/g,'/').replace(/×/g,'*').replace(/π/g,'Math.PI').replace(/√/g,'Math.sqrt').replace(/\^/g,'**');
+      if(/[^0-9+\-*/.^()%MathPIsincotaqrlgexp! ]/.test(s)) throw"Invalid";
+      s=s.replace(/sin\(/g,'Math.sin(').replace(/cos\(/g,'Math.cos(').replace(/tan\(/g,'Math.tan(').replace(/log\(/g,'Math.log10(').replace(/ln\(/g,'Math.log(').replace(/exp\(/g,'Math.exp(');
+      if(s.includes('!')) s=s.replace(/(\d+)!/g,(m,n)=>fact(Number(n)));
+      return Function(`return ${s}`)();
+    }
+    function fact(n){return n<=1?1:n*fact(n-1);}
+
+    document.addEventListener('click',e=>{
+      const b=e.target.closest('button'); if(!b)return;
+      if(b.dataset.value) {expression+=b.dataset.value; updateDisplay();}
+      else if(b.dataset.action==="clear"){expression=""; updateDisplay();}
+      else if(b.dataset.action==="delete"){expression=expression.slice(0,-1); updateDisplay();}
+      else if(b.dataset.action==="equals"){try{const v=safeEval(expression); pushHistory(expression,v); expression=String(v); updateDisplay();}catch{resEl.textContent="Error";}}
+      else if(b.dataset.fn){insertFn(b.dataset.fn);}
+    });
+
+    function insertFn(fn){
+      if(fn==="pi") expression+="π";
+      else if(fn==="pow") expression+="^";
+      else if(fn==="sqrt") expression+="√(";
+      else if(fn==="fact") expression+="!";
+      else expression+=fn+"(";
+      updateDisplay();
+    }
+
+    const hist=[];
+    function pushHistory(exp,res){hist.unshift({exp,res}); renderHist();}
+    function renderHist(){histEl.innerHTML=''; hist.slice(0,20).forEach(h=>{const d=document.createElement('div'); d.className='h-item'; d.innerHTML=`<div class='h-exp'>${h.exp}</div><div class='h-res'>= ${formatNum(h.res)}</div>`; histEl.appendChild(d);});}
+
+    updateDisplay();
+  </script>
+</body>
+</html>
